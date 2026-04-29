@@ -1,5 +1,13 @@
 'use client';
 import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import Navbar from "./Navbar";
+import HeroSection from "./HeroSection";
+import SubjectSlider from "./SubjectSlider";
+import StatsGrid from "./StatsGrid";
+import AnimatedSection from "./AnimatedSection";
+import SmoothScroll from "./SmoothScroll";
+import { Clock, History, BookOpen, Trophy, CalendarDays, ClipboardList, MessageCircle, Zap, ChevronRight, RotateCcw } from "lucide-react";
 
 // ============================================================
 // MOCK DATA
@@ -49,20 +57,20 @@ const MOCK_HISTORY = [
 const TODAY_EXAM_DATE = "২৪ এপ্রিল ২০২৬";
 const TODAY_ISO = "2026-04-24";
 const EXAM_START_HOUR = 22; // রাত ১০টা
-const EXAM_END_HOUR   = 23; // রাত ১১টা
+const EXAM_END_HOUR = 23; // রাত ১১টা
 
 // Mock leaderboard entries for today's exam
 const MOCK_LB_TODAY = [
-  { name:"সুমাইয়া খানম",  score:94, time:"48:12", correct:47, total:50, isMe:false },
-  { name:"নাফিসা আক্তার",  score:88, time:"52:33", correct:44, total:50, isMe:false },
-  { name:"রাফি আহমেদ",    score:82, time:"55:01", correct:41, total:50, isMe:false },
-  { name:"করিম হোসেন",    score:80, time:"49:44", correct:40, total:50, isMe:false },
-  { name:"আপনি",           score:74, time:"57:20", correct:37, total:50, isMe:true  },
-  { name:"তামিম ইসলাম",   score:70, time:"58:05", correct:35, total:50, isMe:false },
-  { name:"মারিয়া বেগম",   score:68, time:"59:30", correct:34, total:50, isMe:false },
-  { name:"সাকিব হাসান",   score:64, time:"56:14", correct:32, total:50, isMe:false },
-  { name:"রিয়া চৌধুরী",   score:60, time:"60:00", correct:30, total:50, isMe:false },
-  { name:"ইমরান কবীর",    score:56, time:"53:22", correct:28, total:50, isMe:false },
+  { name: "সুমাইয়া খানম", score: 94, time: "48:12", correct: 47, total: 50, isMe: false },
+  { name: "নাফিসা আক্তার", score: 88, time: "52:33", correct: 44, total: 50, isMe: false },
+  { name: "রাফি আহমেদ", score: 82, time: "55:01", correct: 41, total: 50, isMe: false },
+  { name: "করিম হোসেন", score: 80, time: "49:44", correct: 40, total: 50, isMe: false },
+  { name: "আপনি", score: 74, time: "57:20", correct: 37, total: 50, isMe: true },
+  { name: "তামিম ইসলাম", score: 70, time: "58:05", correct: 35, total: 50, isMe: false },
+  { name: "মারিয়া বেগম", score: 68, time: "59:30", correct: 34, total: 50, isMe: false },
+  { name: "সাকিব হাসান", score: 64, time: "56:14", correct: 32, total: 50, isMe: false },
+  { name: "রিয়া চৌধুরী", score: 60, time: "60:00", correct: 30, total: 50, isMe: false },
+  { name: "ইমরান কবীর", score: 56, time: "53:22", correct: 28, total: 50, isMe: false },
 ];
 
 // Exam schedule helpers
@@ -71,8 +79,8 @@ function getExamStatus() {
   const h = now.getHours(), m = now.getMinutes();
   const totalMin = h * 60 + m;
   const startMin = EXAM_START_HOUR * 60;
-  const endMin   = EXAM_END_HOUR * 60;
-  if (totalMin < startMin)         return "upcoming";  // আগে
+  const endMin = EXAM_END_HOUR * 60;
+  if (totalMin < startMin) return "upcoming";  // আগে
   if (totalMin >= startMin && totalMin < endMin) return "live"; // চলছে
   return "ended";                                              // শেষ
 }
@@ -86,7 +94,7 @@ function getCountdown() {
   const h = Math.floor(diff / 3600);
   const m = Math.floor((diff % 3600) / 60);
   const s = diff % 60;
-  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 // ============================================================
@@ -103,16 +111,16 @@ const ARCHAIC_EXAMS = [
     avgScore: 74,
     participants: 342,
     questions: [
-      { id:"aq1", subjectId:"s1", text:"'বিদ্যালয়' শব্দটি কোন সন্ধির উদাহরণ?", options:["স্বরসন্ধি","ব্যঞ্জনসন্ধি","বিসর্গসন্ধি","নিপাতনে সিদ্ধ"], correct:0, explanation:"বিদ্যা+আলয় = বিদ্যালয়। এখানে 'আ' ও 'আ' মিলে 'আ' হয়েছে — এটি স্বরসন্ধি।" },
-      { id:"aq2", subjectId:"s1", text:"'রাজা' শব্দের স্ত্রীলিঙ্গ কোনটি?", options:["রানী","রাণী","রাজ্ঞী","রাজমহিষী"], correct:2, explanation:"রাজা শব্দের শুদ্ধ স্ত্রীলিঙ্গ হলো 'রাজ্ঞী'।" },
-      { id:"aq3", subjectId:"s2", text:"She ___ in Dhaka since 2010.", options:["lives","lived","has been living","is living"], correct:2, explanation:"'Since' দিয়ে নির্দিষ্ট সময় থেকে এখন পর্যন্ত চলমান কাজ বোঝায় — তাই Present Perfect Continuous (has been living) ব্যবহার হয়।" },
-      { id:"aq4", subjectId:"s2", text:"The passive voice of 'He wrote a letter' is:", options:["A letter was written by him","A letter is written by him","A letter had been written","A letter were written by him"], correct:0, explanation:"Simple Past Active → Simple Past Passive: Subject + was/were + V3 + by + Object।" },
-      { id:"aq5", subjectId:"s3", text:"What is the meaning of 'Ephemeral'?", options:["Eternal","Short-lived","Ancient","Powerful"], correct:1, explanation:"Ephemeral অর্থ 'ক্ষণস্থায়ী' বা Short-lived। যেমন: 'ephemeral beauty' মানে ক্ষণিকের সৌন্দর্য।" },
-      { id:"aq6", subjectId:"s3", text:"The antonym of 'Benevolent' is:", options:["Generous","Kind","Malevolent","Charitable"], correct:2, explanation:"Benevolent অর্থ দয়ালু/হিতৈষী। এর বিপরীত Malevolent অর্থ হিংসাত্মক/দুর্মতি।" },
-      { id:"aq7", subjectId:"s4", text:"x² - 5x + 6 = 0 সমীকরণের মূল দুটি কত?", options:["2 ও 3","3 ও 4","1 ও 6","2 ও 4"], correct:0, explanation:"x² - 5x + 6 = (x-2)(x-3) = 0, তাই x = 2 বা x = 3।" },
-      { id:"aq8", subjectId:"s4", text:"একটি বৃত্তের ব্যাসার্ধ ৭ সেমি হলে ক্ষেত্রফল কত?", options:["154 বর্গ সেমি","44 বর্গ সেমি","22 বর্গ সেমি","49 বর্গ সেমি"], correct:0, explanation:"বৃত্তের ক্ষেত্রফল = πr² = (22/7) × 7 × 7 = 154 বর্গ সেমি।" },
-      { id:"aq9", subjectId:"s7", text:"'আমার সোনার বাংলা' গানটি কে রচনা করেন?", options:["কাজী নজরুল ইসলাম","রবীন্দ্রনাথ ঠাকুর","জীবনানন্দ দাশ","সুকান্ত ভট্টাচার্য"], correct:1, explanation:"'আমার সোনার বাংলা' রবীন্দ্রনাথ ঠাকুরের রচিত বাংলাদেশের জাতীয় সংগীত।" },
-      { id:"aq10", subjectId:"s7", text:"'একাত্তরের দিনগুলি' কার লেখা?", options:["হুমায়ূন আহমেদ","আনিসুল হক","জাহানারা ইমাম","সেলিনা হোসেন"], correct:2, explanation:"'একাত্তরের দিনগুলি' জাহানারা ইমামের লেখা মুক্তিযুদ্ধভিত্তিক স্মৃতিকথামূলক গ্রন্থ।" },
+      { id: "aq1", subjectId: "s1", text: "'বিদ্যালয়' শব্দটি কোন সন্ধির উদাহরণ?", options: ["স্বরসন্ধি", "ব্যঞ্জনসন্ধি", "বিসর্গসন্ধি", "নিপাতনে সিদ্ধ"], correct: 0, explanation: "বিদ্যা+আলয় = বিদ্যালয়। এখানে 'আ' ও 'আ' মিলে 'আ' হয়েছে — এটি স্বরসন্ধি।" },
+      { id: "aq2", subjectId: "s1", text: "'রাজা' শব্দের স্ত্রীলিঙ্গ কোনটি?", options: ["রানী", "রাণী", "রাজ্ঞী", "রাজমহিষী"], correct: 2, explanation: "রাজা শব্দের শুদ্ধ স্ত্রীলিঙ্গ হলো 'রাজ্ঞী'।" },
+      { id: "aq3", subjectId: "s2", text: "She ___ in Dhaka since 2010.", options: ["lives", "lived", "has been living", "is living"], correct: 2, explanation: "'Since' দিয়ে নির্দিষ্ট সময় থেকে এখন পর্যন্ত চলমান কাজ বোঝায় — তাই Present Perfect Continuous (has been living) ব্যবহার হয়।" },
+      { id: "aq4", subjectId: "s2", text: "The passive voice of 'He wrote a letter' is:", options: ["A letter was written by him", "A letter is written by him", "A letter had been written", "A letter were written by him"], correct: 0, explanation: "Simple Past Active → Simple Past Passive: Subject + was/were + V3 + by + Object।" },
+      { id: "aq5", subjectId: "s3", text: "What is the meaning of 'Ephemeral'?", options: ["Eternal", "Short-lived", "Ancient", "Powerful"], correct: 1, explanation: "Ephemeral অর্থ 'ক্ষণস্থায়ী' বা Short-lived। যেমন: 'ephemeral beauty' মানে ক্ষণিকের সৌন্দর্য।" },
+      { id: "aq6", subjectId: "s3", text: "The antonym of 'Benevolent' is:", options: ["Generous", "Kind", "Malevolent", "Charitable"], correct: 2, explanation: "Benevolent অর্থ দয়ালু/হিতৈষী। এর বিপরীত Malevolent অর্থ হিংসাত্মক/দুর্মতি।" },
+      { id: "aq7", subjectId: "s4", text: "x² - 5x + 6 = 0 সমীকরণের মূল দুটি কত?", options: ["2 ও 3", "3 ও 4", "1 ও 6", "2 ও 4"], correct: 0, explanation: "x² - 5x + 6 = (x-2)(x-3) = 0, তাই x = 2 বা x = 3।" },
+      { id: "aq8", subjectId: "s4", text: "একটি বৃত্তের ব্যাসার্ধ ৭ সেমি হলে ক্ষেত্রফল কত?", options: ["154 বর্গ সেমি", "44 বর্গ সেমি", "22 বর্গ সেমি", "49 বর্গ সেমি"], correct: 0, explanation: "বৃত্তের ক্ষেত্রফল = πr² = (22/7) × 7 × 7 = 154 বর্গ সেমি।" },
+      { id: "aq9", subjectId: "s7", text: "'আমার সোনার বাংলা' গানটি কে রচনা করেন?", options: ["কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "জীবনানন্দ দাশ", "সুকান্ত ভট্টাচার্য"], correct: 1, explanation: "'আমার সোনার বাংলা' রবীন্দ্রনাথ ঠাকুরের রচিত বাংলাদেশের জাতীয় সংগীত।" },
+      { id: "aq10", subjectId: "s7", text: "'একাত্তরের দিনগুলি' কার লেখা?", options: ["হুমায়ূন আহমেদ", "আনিসুল হক", "জাহানারা ইমাম", "সেলিনা হোসেন"], correct: 2, explanation: "'একাত্তরের দিনগুলি' জাহানারা ইমামের লেখা মুক্তিযুদ্ধভিত্তিক স্মৃতিকথামূলক গ্রন্থ।" },
     ],
   },
   {
@@ -125,16 +133,16 @@ const ARCHAIC_EXAMS = [
     avgScore: 68,
     participants: 298,
     questions: [
-      { id:"bq1", subjectId:"s1", text:"'আকাশ' শব্দটি কোন লিঙ্গ?", options:["পুংলিঙ্গ","স্ত্রীলিঙ্গ","ক্লীবলিঙ্গ","উভয়লিঙ্গ"], correct:2, explanation:"আকাশ একটি জড় বস্তু, তাই এটি ক্লীবলিঙ্গ (নিরপেক্ষ লিঙ্গ)।" },
-      { id:"bq2", subjectId:"s1", text:"'চাঁদমুখ' কোন ধরনের সমাস?", options:["তৎপুরুষ","কর্মধারয়","বহুব্রীহি","দ্বন্দ্ব"], correct:1, explanation:"চাঁদের মতো মুখ = চাঁদমুখ। উপমান কর্মধারয় সমাস।" },
-      { id:"bq3", subjectId:"s2", text:"Choose the correct sentence:", options:["He is taller than I","He is more taller than me","He is taller than me","He is most tallest"], correct:0, explanation:"Comparative এ 'than' এর পর Subject Pronoun বসে formal English এ: 'than I'।" },
-      { id:"bq4", subjectId:"s2", text:"'Habit' শব্দের adjective form কী?", options:["Habitual","Habitant","Habited","Habiting"], correct:0, explanation:"Habit (noun) → Habitual (adjective)। যেমন: habitual offender।" },
-      { id:"bq5", subjectId:"s3", text:"What does 'Ameliorate' mean?", options:["Worsen","Improve","Destroy","Ignore"], correct:1, explanation:"Ameliorate মানে উন্নত করা বা Improve করা। যেমন: ameliorate living conditions।" },
-      { id:"bq6", subjectId:"s3", text:"Synonym of 'Eloquent' is:", options:["Silent","Fluent","Rude","Shy"], correct:1, explanation:"Eloquent অর্থ বাগ্মী বা সুবক্তা। এর Synonym হলো Fluent (প্রাঞ্জল)।" },
-      { id:"bq7", subjectId:"s4", text:"একটি সংখ্যার ৩৫% হলো ৭০। সংখ্যাটি কত?", options:["১৫০","১৮০","২০০","২৫০"], correct:2, explanation:"সংখ্যা × ৩৫/১০০ = ৭০, তাই সংখ্যা = ৭০ × ১০০/৩৫ = ২০০।" },
-      { id:"bq8", subjectId:"s4", text:"একটি ট্রেন ৬০ কিমি/ঘণ্টা বেগে ৪ ঘণ্টায় কত দূরত্ব অতিক্রম করবে?", options:["২০০ কিমি","২৪০ কিমি","২৮০ কিমি","৩০০ কিমি"], correct:1, explanation:"দূরত্ব = গতি × সময় = ৬০ × ৪ = ২৪০ কিমি।" },
-      { id:"bq9", subjectId:"s8", text:"বাংলাদেশের বৃহত্তম নদী কোনটি?", options:["পদ্মা","মেঘনা","যমুনা","ব্রহ্মপুত্র"], correct:1, explanation:"দৈর্ঘ্য ও প্রবাহের দিক থেকে মেঘনা বাংলাদেশের বৃহত্তম নদী।" },
-      { id:"bq10", subjectId:"s8", text:"সুন্দরবন কোন জেলায় অবস্থিত?", options:["পটুয়াখালী","বরিশাল","খুলনা","সাতক্ষীরা"], correct:2, explanation:"সুন্দরবনের বাংলাদেশ অংশ মূলত খুলনা জেলায় অবস্থিত।" },
+      { id: "bq1", subjectId: "s1", text: "'আকাশ' শব্দটি কোন লিঙ্গ?", options: ["পুংলিঙ্গ", "স্ত্রীলিঙ্গ", "ক্লীবলিঙ্গ", "উভয়লিঙ্গ"], correct: 2, explanation: "আকাশ একটি জড় বস্তু, তাই এটি ক্লীবলিঙ্গ (নিরপেক্ষ লিঙ্গ)।" },
+      { id: "bq2", subjectId: "s1", text: "'চাঁদমুখ' কোন ধরনের সমাস?", options: ["তৎপুরুষ", "কর্মধারয়", "বহুব্রীহি", "দ্বন্দ্ব"], correct: 1, explanation: "চাঁদের মতো মুখ = চাঁদমুখ। উপমান কর্মধারয় সমাস।" },
+      { id: "bq3", subjectId: "s2", text: "Choose the correct sentence:", options: ["He is taller than I", "He is more taller than me", "He is taller than me", "He is most tallest"], correct: 0, explanation: "Comparative এ 'than' এর পর Subject Pronoun বসে formal English এ: 'than I'।" },
+      { id: "bq4", subjectId: "s2", text: "'Habit' শব্দের adjective form কী?", options: ["Habitual", "Habitant", "Habited", "Habiting"], correct: 0, explanation: "Habit (noun) → Habitual (adjective)। যেমন: habitual offender।" },
+      { id: "bq5", subjectId: "s3", text: "What does 'Ameliorate' mean?", options: ["Worsen", "Improve", "Destroy", "Ignore"], correct: 1, explanation: "Ameliorate মানে উন্নত করা বা Improve করা। যেমন: ameliorate living conditions।" },
+      { id: "bq6", subjectId: "s3", text: "Synonym of 'Eloquent' is:", options: ["Silent", "Fluent", "Rude", "Shy"], correct: 1, explanation: "Eloquent অর্থ বাগ্মী বা সুবক্তা। এর Synonym হলো Fluent (প্রাঞ্জল)।" },
+      { id: "bq7", subjectId: "s4", text: "একটি সংখ্যার ৩৫% হলো ৭০। সংখ্যাটি কত?", options: ["১৫০", "১৮০", "২০০", "২৫০"], correct: 2, explanation: "সংখ্যা × ৩৫/১০০ = ৭০, তাই সংখ্যা = ৭০ × ১০০/৩৫ = ২০০।" },
+      { id: "bq8", subjectId: "s4", text: "একটি ট্রেন ৬০ কিমি/ঘণ্টা বেগে ৪ ঘণ্টায় কত দূরত্ব অতিক্রম করবে?", options: ["২০০ কিমি", "২৪০ কিমি", "২৮০ কিমি", "৩০০ কিমি"], correct: 1, explanation: "দূরত্ব = গতি × সময় = ৬০ × ৪ = ২৪০ কিমি।" },
+      { id: "bq9", subjectId: "s8", text: "বাংলাদেশের বৃহত্তম নদী কোনটি?", options: ["পদ্মা", "মেঘনা", "যমুনা", "ব্রহ্মপুত্র"], correct: 1, explanation: "দৈর্ঘ্য ও প্রবাহের দিক থেকে মেঘনা বাংলাদেশের বৃহত্তম নদী।" },
+      { id: "bq10", subjectId: "s8", text: "সুন্দরবন কোন জেলায় অবস্থিত?", options: ["পটুয়াখালী", "বরিশাল", "খুলনা", "সাতক্ষীরা"], correct: 2, explanation: "সুন্দরবনের বাংলাদেশ অংশ মূলত খুলনা জেলায় অবস্থিত।" },
     ],
   },
   {
@@ -147,16 +155,16 @@ const ARCHAIC_EXAMS = [
     avgScore: 81,
     participants: 315,
     questions: [
-      { id:"cq1", subjectId:"s1", text:"'পাথর' শব্দটি কোন ভাষা থেকে আগত?", options:["আরবি","ফারসি","পর্তুগিজ","তৎসম"], correct:1, explanation:"'পাথর' শব্দটি ফারসি 'পাথর' থেকে বাংলায় এসেছে।" },
-      { id:"cq2", subjectId:"s1", text:"বাংলা বর্ণমালায় মাত্রাহীন বর্ণ কতটি?", options:["৮টি","১০টি","১১টি","১২টি"], correct:1, explanation:"বাংলা বর্ণমালায় মাত্রাহীন বর্ণ মোট ১০টি: এ, ঐ, ও, ঔ, ঙ, ঞ, ৎ, ং, ঃ, ঁ।" },
-      { id:"cq3", subjectId:"s2", text:"Which sentence is grammatically correct?", options:["I have went there","I have gone there","I had go there","I went gone there"], correct:1, explanation:"Have/has এর পর Past Participle বসে। 'go' এর Past Participle হলো 'gone'।" },
-      { id:"cq4", subjectId:"s2", text:"'He is too weak to walk.' — এর অর্থ:", options:["সে হাঁটতে পারে","সে হাঁটতে পারে না","সে দ্রুত হাঁটে","সে হাঁটতে চায়"], correct:1, explanation:"'Too...to' structure অর্থ 'এত...যে...পারে না'। সে এত দুর্বল যে হাঁটতে পারে না।" },
-      { id:"cq5", subjectId:"s3", text:"Synonym of 'Panacea' is:", options:["Disease","Cure-all","Problem","Disaster"], correct:1, explanation:"Panacea অর্থ সর্বরোগহর বা সর্বসমস্যার সমাধান (Cure-all)।" },
-      { id:"cq6", subjectId:"s3", text:"'Gregarious' means:", options:["Lonely","Sociable","Aggressive","Timid"], correct:1, explanation:"Gregarious অর্থ সামাজিক বা দলপ্রিয় (Sociable)। যেমন: humans are gregarious beings।" },
-      { id:"cq7", subjectId:"s4", text:"১ থেকে ১০০ পর্যন্ত সংখ্যাগুলোর যোগফল কত?", options:["৪৯৫০","৫০০০","৫০৫০","৫১০০"], correct:2, explanation:"সূত্র: n(n+1)/2 = 100×101/2 = 5050।" },
-      { id:"cq8", subjectId:"s4", text:"একটি আয়তক্ষেত্রের দৈর্ঘ্য ১২ মি ও প্রস্থ ৮ মি হলে কর্ণের দৈর্ঘ্য কত?", options:["১০ মি","১৪ মি","১৫ মি","২০ মি"], correct:1, explanation:"কর্ণ = √(দৈর্ঘ্য²+প্রস্থ²) = √(144+64) = √208 ≈ 14.4 মি ≈ ১৪ মি।" },
-      { id:"cq9", subjectId:"s5a", text:"বাংলাদেশের সংবিধান কত সালে প্রণীত হয়?", options:["১৯৭১","১৯৭২","১৯৭৩","১৯৭৫"], correct:1, explanation:"বাংলাদেশের সংবিধান ১৯৭২ সালের ৪ নভেম্বর গণপরিষদে গৃহীত হয় এবং ১৬ ডিসেম্বর থেকে কার্যকর হয়।" },
-      { id:"cq10", subjectId:"s5a", text:"বাংলাদেশে মোট উপজেলার সংখ্যা কতটি?", options:["৪৮৭","৪৯২","৪৯৫","৫০০"], correct:1, explanation:"বর্তমানে বাংলাদেশে মোট ৪৯৫টি উপজেলা রয়েছে।" },
+      { id: "cq1", subjectId: "s1", text: "'পাথর' শব্দটি কোন ভাষা থেকে আগত?", options: ["আরবি", "ফারসি", "পর্তুগিজ", "তৎসম"], correct: 1, explanation: "'পাথর' শব্দটি ফারসি 'পাথর' থেকে বাংলায় এসেছে।" },
+      { id: "cq2", subjectId: "s1", text: "বাংলা বর্ণমালায় মাত্রাহীন বর্ণ কতটি?", options: ["৮টি", "১০টি", "১১টি", "১২টি"], correct: 1, explanation: "বাংলা বর্ণমালায় মাত্রাহীন বর্ণ মোট ১০টি: এ, ঐ, ও, ঔ, ঙ, ঞ, ৎ, ং, ঃ, ঁ।" },
+      { id: "cq3", subjectId: "s2", text: "Which sentence is grammatically correct?", options: ["I have went there", "I have gone there", "I had go there", "I went gone there"], correct: 1, explanation: "Have/has এর পর Past Participle বসে। 'go' এর Past Participle হলো 'gone'।" },
+      { id: "cq4", subjectId: "s2", text: "'He is too weak to walk.' — এর অর্থ:", options: ["সে হাঁটতে পারে", "সে হাঁটতে পারে না", "সে দ্রুত হাঁটে", "সে হাঁটতে চায়"], correct: 1, explanation: "'Too...to' structure অর্থ 'এত...যে...পারে না'। সে এত দুর্বল যে হাঁটতে পারে না।" },
+      { id: "cq5", subjectId: "s3", text: "Synonym of 'Panacea' is:", options: ["Disease", "Cure-all", "Problem", "Disaster"], correct: 1, explanation: "Panacea অর্থ সর্বরোগহর বা সর্বসমস্যার সমাধান (Cure-all)।" },
+      { id: "cq6", subjectId: "s3", text: "'Gregarious' means:", options: ["Lonely", "Sociable", "Aggressive", "Timid"], correct: 1, explanation: "Gregarious অর্থ সামাজিক বা দলপ্রিয় (Sociable)। যেমন: humans are gregarious beings।" },
+      { id: "cq7", subjectId: "s4", text: "১ থেকে ১০০ পর্যন্ত সংখ্যাগুলোর যোগফল কত?", options: ["৪৯৫০", "৫০০০", "৫০৫০", "৫১০০"], correct: 2, explanation: "সূত্র: n(n+1)/2 = 100×101/2 = 5050।" },
+      { id: "cq8", subjectId: "s4", text: "একটি আয়তক্ষেত্রের দৈর্ঘ্য ১২ মি ও প্রস্থ ৮ মি হলে কর্ণের দৈর্ঘ্য কত?", options: ["১০ মি", "১৪ মি", "১৫ মি", "২০ মি"], correct: 1, explanation: "কর্ণ = √(দৈর্ঘ্য²+প্রস্থ²) = √(144+64) = √208 ≈ 14.4 মি ≈ ১৪ মি।" },
+      { id: "cq9", subjectId: "s5a", text: "বাংলাদেশের সংবিধান কত সালে প্রণীত হয়?", options: ["১৯৭১", "১৯৭২", "১৯৭৩", "১৯৭৫"], correct: 1, explanation: "বাংলাদেশের সংবিধান ১৯৭২ সালের ৪ নভেম্বর গণপরিষদে গৃহীত হয় এবং ১৬ ডিসেম্বর থেকে কার্যকর হয়।" },
+      { id: "cq10", subjectId: "s5a", text: "বাংলাদেশে মোট উপজেলার সংখ্যা কতটি?", options: ["৪৮৭", "৪৯২", "৪৯৫", "৫০০"], correct: 1, explanation: "বর্তমানে বাংলাদেশে মোট ৪৯৫টি উপজেলা রয়েছে।" },
     ],
   },
 ];
@@ -663,7 +671,7 @@ function LeaderboardTab() {
   // Sort by score desc (already sorted in mock, but ensure)
   const sorted = [...lbData].sort((a, b) => b.score - a.score || a.time.localeCompare(b.time));
   const myEntry = sorted.find(e => e.isMe);
-  const myRank  = myEntry ? sorted.indexOf(myEntry) + 1 : null;
+  const myRank = myEntry ? sorted.indexOf(myEntry) + 1 : null;
 
   const maxScore = sorted[0]?.score || 100;
 
@@ -693,7 +701,7 @@ function LeaderboardTab() {
               ✅ <span className="bn">পরীক্ষা সম্পন্ন</span>
             </div>
           )}
-          <div style={{ fontSize:12, color:"rgba(255,255,255,0.35)" }} className="bn">
+          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }} className="bn">
             {sorted.length} জন অংশগ্রহণ করেছেন
           </div>
         </div>
@@ -709,7 +717,7 @@ function LeaderboardTab() {
 
       {/* My rank card */}
       {status === "ended" && myEntry && myRank && (
-        <div style={{ padding:"0 20px" }}>
+        <div style={{ padding: "0 20px" }}>
           <div className="lb-my-rank-card">
             <div className="lb-my-rank-num">#{myRank}</div>
             <div className="lb-my-rank-info">
@@ -727,30 +735,30 @@ function LeaderboardTab() {
 
       {/* Main leaderboard */}
       {status === "ended" ? (
-        <div className="lb-table-wrap" style={{ marginTop:8 }}>
+        <div className="lb-table-wrap" style={{ marginTop: 8 }}>
           <div className="lb-table-header">
             <div className="lb-table-header-text">র‍্যাংকিং — {TODAY_EXAM_DATE}</div>
           </div>
           {sorted.map((entry, i) => {
             const rank = i + 1;
             const barW = Math.round((entry.score / maxScore) * 100);
-            const medalCls = rank===1?"lb-medal-1":rank===2?"lb-medal-2":rank===3?"lb-medal-3":"lb-medal-n";
-            const rowCls = `lb-row ${rank===1?"lb-row-1":rank===2?"lb-row-2":rank===3?"lb-row-3":""} ${entry.isMe?"lb-row-me":""}`;
-            const medal = rank===1?"🥇":rank===2?"🥈":rank===3?"🥉":rank;
+            const medalCls = rank === 1 ? "lb-medal-1" : rank === 2 ? "lb-medal-2" : rank === 3 ? "lb-medal-3" : "lb-medal-n";
+            const rowCls = `lb-row ${rank === 1 ? "lb-row-1" : rank === 2 ? "lb-row-2" : rank === 3 ? "lb-row-3" : ""} ${entry.isMe ? "lb-row-me" : ""}`;
+            const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank;
             return (
               <div key={i} className={rowCls}>
                 <div className={`lb-rank-medal ${medalCls}`}>{medal}</div>
-                <div className="lb-row-name bn" style={entry.isMe?{color:"#3730a3"}:{}}>
+                <div className="lb-row-name bn" style={entry.isMe ? { color: "#3730a3" } : {}}>
                   {entry.name}
                   {entry.isMe && (
-                    <span style={{ marginLeft:6, fontSize:10, background:"#eff6ff", color:"#2563eb", borderRadius:100, padding:"1px 7px", fontFamily:"'DM Sans',sans-serif" }}>আপনি</span>
+                    <span style={{ marginLeft: 6, fontSize: 10, background: "#eff6ff", color: "#2563eb", borderRadius: 100, padding: "1px 7px", fontFamily: "'DM Sans',sans-serif" }}>আপনি</span>
                   )}
                 </div>
                 <div className="lb-row-details">
                   <div className="lb-row-score">{entry.score}</div>
                   <div className="lb-row-meta bn">{entry.correct}/{entry.total} · {entry.time}</div>
                   <div className="lb-row-bar">
-                    <div className="lb-row-bar-fill" style={{ width:`${barW}%` }} />
+                    <div className="lb-row-bar-fill" style={{ width: `${barW}%` }} />
                   </div>
                 </div>
               </div>
@@ -762,7 +770,7 @@ function LeaderboardTab() {
           <div className="lb-pending-icon">⏳</div>
           <div className="lb-pending-title bn">পরীক্ষা চলছে</div>
           <div className="lb-pending-sub bn">
-            পরীক্ষা শেষ হলে (রাত ১১:০০) এখানে আজকের লিডারবোর্ড দেখাবে।<br/>
+            পরীক্ষা শেষ হলে (রাত ১১:০০) এখানে আজকের লিডারবোর্ড দেখাবে।<br />
             এই মুহূর্তে পরীক্ষা দিতে থাকুন!
           </div>
         </div>
@@ -771,7 +779,7 @@ function LeaderboardTab() {
           <div className="lb-pending-icon">🌙</div>
           <div className="lb-pending-title bn">পরীক্ষা শুরু হয়নি</div>
           <div className="lb-pending-sub bn">
-            আজকের পরীক্ষা রাত ১০:০০ টায় শুরু হবে।<br/>
+            আজকের পরীক্ষা রাত ১০:০০ টায় শুরু হবে।<br />
             পরীক্ষা শেষে এখানে আজকের লিডারবোর্ড দেখাবে।
           </div>
         </div>
@@ -905,9 +913,9 @@ function ExamPage({ examData, onFinish }) {
 
   // Build unique subjects in exam order
   const ALL_SUBJS = [...SUBJECTS_FIXED, TODAY_ROTATING,
-    { id:"s5a", name:"বাংলাদেশ বিষয়াবলী", icon:"🇧🇩", color:"#f97316", bg:"#fff7ed" },
-    { id:"s5b", name:"আন্তর্জাতিক বিষয়াবলী", icon:"🌍", color:"#0ea5e9", bg:"#f0f9ff" },
-    { id:"s8", name:"ভূগোল", icon:"🗺️", color:"#84cc16", bg:"#f7fee7" },
+  { id: "s5a", name: "বাংলাদেশ বিষয়াবলী", icon: "🇧🇩", color: "#f97316", bg: "#fff7ed" },
+  { id: "s5b", name: "আন্তর্জাতিক বিষয়াবলী", icon: "🌍", color: "#0ea5e9", bg: "#f0f9ff" },
+  { id: "s8", name: "ভূগোল", icon: "🗺️", color: "#84cc16", bg: "#f7fee7" },
   ];
   const examSubjectIds = [...new Set(allQuestions.map(q => q.subjectId))];
   const examSubjects = examSubjectIds.map(id => ALL_SUBJS.find(s => s.id === id)).filter(Boolean);
@@ -970,22 +978,22 @@ function ExamPage({ examData, onFinish }) {
         <div className="subj-picker-top">
           <div>
             <div className="subj-picker-title bn">{examSource.title}</div>
-            <div style={{ fontSize:12, color:"#9ca3af", marginTop:2 }} className="bn">
-              {allQuestions.length}টি প্রশ্ন · {Math.floor(examSource.duration/60)} মিনিট
+            <div style={{ fontSize: 12, color: "#9ca3af", marginTop: 2 }} className="bn">
+              {allQuestions.length}টি প্রশ্ন · {Math.floor(examSource.duration / 60)} মিনিট
             </div>
           </div>
           <div className={`timer-pill`}>
-            <span style={{ fontSize:14 }}>⏱</span>
+            <span style={{ fontSize: 14 }}>⏱</span>
             <span className="timer-num">{fmt(timeLeft)}</span>
           </div>
         </div>
 
         <div className="subj-picker-body">
-          <div style={{ background:"#eff6ff", borderRadius:14, padding:"14px 18px", marginBottom:24, border:"1px solid #bfdbfe" }}>
-            <div style={{ fontWeight:700, fontSize:14, color:"#1d4ed8", marginBottom:4 }} className="bn">
+          <div style={{ background: "#eff6ff", borderRadius: 14, padding: "14px 18px", marginBottom: 24, border: "1px solid #bfdbfe" }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#1d4ed8", marginBottom: 4 }} className="bn">
               আপনি কোন বিষয় আগে দিতে চান?
             </div>
-            <div style={{ fontSize:13, color:"#3b82f6", lineHeight:1.6 }} className="bn">
+            <div style={{ fontSize: 13, color: "#3b82f6", lineHeight: 1.6 }} className="bn">
               নিচে বিষয়গুলো ট্যাপ করুন — যেটা আগে ট্যাপ করবেন সেটা আগে আসবে।
               না বেছে নিলেও পরীক্ষা শুরু হবে।
             </div>
@@ -1005,7 +1013,7 @@ function ExamPage({ examData, onFinish }) {
                   {isSelected && (
                     <div className="subj-order-badge">{orderIdx + 1}</div>
                   )}
-                  <div className="subj-pick-icon" style={{ background: subj.bg || subj.color+"15" }}>
+                  <div className="subj-pick-icon" style={{ background: subj.bg || subj.color + "15" }}>
                     {subj.icon}
                   </div>
                   <div className="subj-pick-info">
@@ -1018,7 +1026,7 @@ function ExamPage({ examData, onFinish }) {
                   </div>
                   <div className={`subj-pick-status ${isSelected ? "sps-active" : "sps-pending"}`}
                     style={isSelected ? { background: subj.color } : {}}>
-                    {isSelected ? `#${orderIdx+1} বেছে নেওয়া` : "বেছে নিন"}
+                    {isSelected ? `#${orderIdx + 1} বেছে নেওয়া` : "বেছে নিন"}
                   </div>
                 </div>
               );
@@ -1027,16 +1035,16 @@ function ExamPage({ examData, onFinish }) {
 
           <button
             className="start-btn"
-            style={{ fontFamily:"'Hind Siliguri',sans-serif" }}
+            style={{ fontFamily: "'Hind Siliguri',sans-serif" }}
             onClick={startExam}>
             {subjectOrder.length > 0
-              ? `${subjectOrder[0] && examSubjects.find(s=>s.id===subjectOrder[0])?.name} থেকে শুরু করুন →`
+              ? `${subjectOrder[0] && examSubjects.find(s => s.id === subjectOrder[0])?.name} থেকে শুরু করুন →`
               : "পরীক্ষা শুরু করুন →"
             }
           </button>
           {subjectOrder.length > 0 && (
             <button
-              style={{ width:"100%", marginTop:10, padding:12, border:"none", background:"none", color:"#9ca3af", fontSize:13, cursor:"pointer", fontFamily:"'Hind Siliguri',sans-serif" }}
+              style={{ width: "100%", marginTop: 10, padding: 12, border: "none", background: "none", color: "#9ca3af", fontSize: 13, cursor: "pointer", fontFamily: "'Hind Siliguri',sans-serif" }}
               onClick={() => setSubjectOrder([])}>
               বাছাই রিসেট করুন
             </button>
@@ -1104,12 +1112,12 @@ function ExamPage({ examData, onFinish }) {
       <div className="exam-side">
         <div className="exam-side-header">
           <div className="exam-side-title">সময় বাকি</div>
-          <div className={`exam-side-timer ${urgent?"urgent":""}`}>{fmt(timeLeft)}</div>
+          <div className={`exam-side-timer ${urgent ? "urgent" : ""}`}>{fmt(timeLeft)}</div>
         </div>
         <div className="exam-side-progress">
           <div className="exam-side-prog-bar">
             <div className="exam-side-prog-fill"
-              style={{ width: `${Math.round(totalAnswered/allQuestions.length*100)}%` }} />
+              style={{ width: `${Math.round(totalAnswered / allQuestions.length * 100)}%` }} />
           </div>
           <div className="exam-side-prog-text bn">
             {totalAnswered}/{allQuestions.length} উত্তর দেওয়া
@@ -1126,21 +1134,21 @@ function ExamPage({ examData, onFinish }) {
             return (
               <div
                 key={id}
-                className={`exam-side-subj ${isActive?"ess-active":""} ${isDone?"ess-done":""}`}
+                className={`exam-side-subj ${isActive ? "ess-active" : ""} ${isDone ? "ess-done" : ""}`}
                 onClick={() => switchSubject(id)}
                 title={s.name}
               >
                 <span className="exam-side-subj-icon">{s.icon}</span>
                 <span className="exam-side-subj-name bn">{s.name}</span>
                 <span className="exam-side-subj-check">
-                  {isDone ? "✅" : isActive ? <span style={{fontSize:10,color:"#818cf8"}}>{ans}/{qs.length}</span> : <span style={{fontSize:10,color:"rgba(255,255,255,0.2)"}}>{ans}/{qs.length}</span>}
+                  {isDone ? "✅" : isActive ? <span style={{ fontSize: 10, color: "#818cf8" }}>{ans}/{qs.length}</span> : <span style={{ fontSize: 10, color: "rgba(255,255,255,0.2)" }}>{ans}/{qs.length}</span>}
                 </span>
               </div>
             );
           })}
           {allDone && (
             <button
-              style={{ width:"100%", marginTop:16, padding:"12px 0", borderRadius:12, border:"none", background:"linear-gradient(135deg,#6366f1,#06b6d4)", color:"#fff", fontWeight:700, fontSize:13, cursor:"pointer", fontFamily:"'Hind Siliguri',sans-serif" }}
+              style={{ width: "100%", marginTop: 16, padding: "12px 0", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#6366f1,#06b6d4)", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "'Hind Siliguri',sans-serif" }}
               onClick={handleFinish}>
               ✅ সাবমিট করুন
             </button>
@@ -1153,9 +1161,9 @@ function ExamPage({ examData, onFinish }) {
         {/* Top bar */}
         <div className="exam-main-top">
           <div className="exam-main-subj">
-            <span style={{ fontSize:20 }}>{activeSubj?.icon}</span>
+            <span style={{ fontSize: 20 }}>{activeSubj?.icon}</span>
             <span className="exam-main-subj-badge bn"
-              style={{ borderColor: activeSubj?.color+"40", color: activeSubj?.color, background: activeSubj?.bg || activeSubj?.color+"10" }}>
+              style={{ borderColor: activeSubj?.color + "40", color: activeSubj?.color, background: activeSubj?.bg || activeSubj?.color + "10" }}>
               {activeSubj?.name}
             </span>
           </div>
@@ -1167,19 +1175,19 @@ function ExamPage({ examData, onFinish }) {
         {/* Question */}
         <div className="exam-main-body">
           {currentQ && (
-            <div className="exam-card" style={{ marginTop:0 }}>
+            <div className="exam-card" style={{ marginTop: 0 }}>
               {/* Mini progress dots */}
-              <div style={{ display:"flex", gap:4, marginBottom:16, flexWrap:"wrap" }}>
+              <div style={{ display: "flex", gap: 4, marginBottom: 16, flexWrap: "wrap" }}>
                 {activeSubjQuestions.map((qq, i) => (
                   <div key={qq.id}
                     style={{
-                      width:8, height:8, borderRadius:"50%", flexShrink:0,
+                      width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
                       background: qq.id in answers
                         ? (activeSubj?.color || "#6366f1")
                         : i === currentQIdx
-                        ? "#1a1a2e"
-                        : "#e2e8f0",
-                      transition:"all 0.2s",
+                          ? "#1a1a2e"
+                          : "#e2e8f0",
+                      transition: "all 0.2s",
                     }}
                   />
                 ))}
@@ -1197,21 +1205,21 @@ function ExamPage({ examData, onFinish }) {
                       onClick={() => handleSelect(i)}
                       disabled={selected !== null}
                       style={{ cursor: selected !== null ? "default" : "pointer" }}>
-                      <span className={lblCls}>{["ক","খ","গ","ঘ"][i]}</span>
+                      <span className={lblCls}>{["ক", "খ", "গ", "ঘ"][i]}</span>
                       {opt}
                     </button>
                   );
                 })}
               </div>
 
-              <div style={{ minHeight:16 }} />
+              <div style={{ minHeight: 16 }} />
 
               {selected !== null ? (
                 <button className="next-btn" onClick={handleNext}>
                   {currentQIdx + 1 >= activeSubjQuestions.length
                     ? (subjectOrder.indexOf(activeSubjId) + 1 >= subjectOrder.length
                       ? "✅ সব শেষ — ফলাফল দেখুন"
-                      : `পরবর্তী বিষয়: ${examSubjects.find(s=>s.id===subjectOrder[subjectOrder.indexOf(activeSubjId)+1])?.name || ""} →`)
+                      : `পরবর্তী বিষয়: ${examSubjects.find(s => s.id === subjectOrder[subjectOrder.indexOf(activeSubjId) + 1])?.name || ""} →`)
                     : "পরের প্রশ্ন →"
                   }
                 </button>
@@ -1238,7 +1246,7 @@ function ResultPage({ result, onRestart, isRetake }) {
   const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
   const emoji = pct >= 80 ? "🏆" : pct >= 60 ? "🎉" : pct >= 40 ? "😊" : "📚";
   const grade = pct >= 80 ? "A+" : pct >= 70 ? "A" : pct >= 60 ? "B" : pct >= 50 ? "C" : "D";
-  const labels = ["ক","খ","গ","ঘ"];
+  const labels = ["ক", "খ", "গ", "ঘ"];
 
   const questions = result.questions || MOCK_EXAM.questions;
 
@@ -1275,8 +1283,8 @@ function ResultPage({ result, onRestart, isRetake }) {
           <div className="result-emoji">{emoji}</div>
           <div className="result-pct">{pct}%</div>
           <div className="result-grade">গ্রেড {grade}</div>
-          {isRetake && <div style={{ fontSize:11, letterSpacing:2, textTransform:"uppercase", color:"rgba(255,255,255,0.4)", marginBottom:6 }}>অনুশীলন পরীক্ষা</div>}
-          <div className="result-title-text" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
+          {isRetake && <div style={{ fontSize: 11, letterSpacing: 2, textTransform: "uppercase", color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>অনুশীলন পরীক্ষা</div>}
+          <div className="result-title-text" style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
             {pct >= 80 ? "অসাধারণ পারফরম্যান্স!" : pct >= 60 ? "বেশ ভালো করেছেন!" : pct >= 40 ? "আরো একটু পড়লে ভালো হবে" : "আরো পড়াশোনা করুন"}
           </div>
         </div>
@@ -1284,42 +1292,42 @@ function ResultPage({ result, onRestart, isRetake }) {
         {/* Score stats */}
         <div className="result-stats">
           {[
-            { v:result.correct, l:"সঠিক", c:"#10b981" },
-            { v:wrong, l:"ভুল", c:"#ef4444" },
-            { v:skipped, l:"এড়ানো", c:"#f59e0b" },
-            { v:fmt(result.timeTaken), l:"সময়", c:"#6366f1" },
-          ].map((s,i) => (
+            { v: result.correct, l: "সঠিক", c: "#10b981" },
+            { v: wrong, l: "ভুল", c: "#ef4444" },
+            { v: skipped, l: "এড়ানো", c: "#f59e0b" },
+            { v: fmt(result.timeTaken), l: "সময়", c: "#6366f1" },
+          ].map((s, i) => (
             <div key={i} className="rs">
-              <div className="rs-val" style={{ color:s.c }}>{s.v}</div>
-              <div className="rs-lbl" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>{s.l}</div>
+              <div className="rs-val" style={{ color: s.c }}>{s.v}</div>
+              <div className="rs-lbl" style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>{s.l}</div>
             </div>
           ))}
         </div>
 
         {/* Tabs */}
         <div className="review-tabs">
-          <button className={`review-tab ${tab==="summary"?"active":""}`} onClick={()=>setTab("summary")} style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
+          <button className={`review-tab ${tab === "summary" ? "active" : ""}`} onClick={() => setTab("summary")} style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
             📊 বিষয়ভিত্তিক ফলাফল
           </button>
-          <button className={`review-tab ${tab==="review"?"active":""}`} onClick={()=>setTab("review")} style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
+          <button className={`review-tab ${tab === "review" ? "active" : ""}`} onClick={() => setTab("review")} style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
             🔍 প্রশ্নভিত্তিক রিভিউ
           </button>
         </div>
 
         {/* ── TAB: SUMMARY ── */}
         {tab === "summary" && (
-          <div className="subj-results" style={{ marginBottom:20 }}>
+          <div className="subj-results" style={{ marginBottom: 20 }}>
             {subjectResults.map(s => (
               <div key={s.id} className="sr-item">
                 <div className="sr-top">
-                  <div className="sr-name" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>{s.icon} {s.name}</div>
-                  <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                    <span style={{ fontSize:12, color:"#10b981", fontWeight:600 }}>✓ {s.correct}</span>
-                    <span style={{ fontSize:12, color:"#ef4444", fontWeight:600 }}>✗ {s.total - s.correct}</span>
+                  <div className="sr-name" style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>{s.icon} {s.name}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 12, color: "#10b981", fontWeight: 600 }}>✓ {s.correct}</span>
+                    <span style={{ fontSize: 12, color: "#ef4444", fontWeight: 600 }}>✗ {s.total - s.correct}</span>
                     <div className="sr-score">{s.pct}%</div>
                   </div>
                 </div>
-                <div className="mini-bar"><div className="mini-fill" style={{ width:`${s.pct}%`, background:s.color }} /></div>
+                <div className="mini-bar"><div className="mini-fill" style={{ width: `${s.pct}%`, background: s.color }} /></div>
               </div>
             ))}
           </div>
@@ -1327,22 +1335,22 @@ function ResultPage({ result, onRestart, isRetake }) {
 
         {/* ── TAB: REVIEW ── */}
         {tab === "review" && (
-          <div style={{ marginBottom:20 }}>
+          <div style={{ marginBottom: 20 }}>
             {/* Filter chips */}
-            <div style={{ display:"flex", gap:8, marginBottom:16, flexWrap:"wrap" }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
               {[
-                { key:"all", label:`সব (${questions.length})`, color:"#6366f1" },
-                { key:"correct", label:`✓ সঠিক (${result.correct})`, color:"#10b981" },
-                { key:"wrong", label:`✗ ভুল (${wrong})`, color:"#ef4444" },
-                { key:"skipped", label:`এড়ানো (${skipped})`, color:"#f59e0b" },
+                { key: "all", label: `সব (${questions.length})`, color: "#6366f1" },
+                { key: "correct", label: `✓ সঠিক (${result.correct})`, color: "#10b981" },
+                { key: "wrong", label: `✗ ভুল (${wrong})`, color: "#ef4444" },
+                { key: "skipped", label: `এড়ানো (${skipped})`, color: "#f59e0b" },
               ].map(f => (
                 <button key={f.key}
                   onClick={() => setReviewFilter(f.key)}
                   style={{
-                    padding:"6px 14px", borderRadius:100, border:`1.5px solid ${reviewFilter===f.key?f.color:"#e8e5e0"}`,
-                    background: reviewFilter===f.key ? f.color+"15" : "#fff",
-                    color: reviewFilter===f.key ? f.color : "#64748b",
-                    fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"'Hind Siliguri',sans-serif",
+                    padding: "6px 14px", borderRadius: 100, border: `1.5px solid ${reviewFilter === f.key ? f.color : "#e8e5e0"}`,
+                    background: reviewFilter === f.key ? f.color + "15" : "#fff",
+                    color: reviewFilter === f.key ? f.color : "#64748b",
+                    fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Hind Siliguri',sans-serif",
                   }}>
                   {f.label}
                 </button>
@@ -1350,9 +1358,9 @@ function ResultPage({ result, onRestart, isRetake }) {
             </div>
 
             {/* Review items grouped by subject */}
-            <div className="card" style={{ marginBottom:0 }}>
+            <div className="card" style={{ marginBottom: 0 }}>
               {filteredReview.length === 0 ? (
-                <div style={{ padding:32, textAlign:"center", color:"#9ca3af", fontFamily:"'Hind Siliguri',sans-serif" }}>
+                <div style={{ padding: 32, textAlign: "center", color: "#9ca3af", fontFamily: "'Hind Siliguri',sans-serif" }}>
                   এই ফিল্টারে কোনো প্রশ্ন নেই
                 </div>
               ) : filteredReview.map((q, idx) => {
@@ -1364,20 +1372,20 @@ function ResultPage({ result, onRestart, isRetake }) {
                   <div key={q.id}>
                     {showSectionHeader && subj && (
                       <div className="review-section-title">
-                        <span style={{ fontSize:18 }}>{subj.icon}</span>
-                        <span style={{ color:subj.color, fontFamily:"'Hind Siliguri',sans-serif" }}>{subj.name}</span>
+                        <span style={{ fontSize: 18 }}>{subj.icon}</span>
+                        <span style={{ color: subj.color, fontFamily: "'Hind Siliguri',sans-serif" }}>{subj.name}</span>
                       </div>
                     )}
                     <div className="review-item">
                       {/* Question header */}
                       <div className="review-item-top">
-                        <div className="review-q-text" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
-                          <span style={{ fontSize:11, fontWeight:700, color:"#94a3b8", marginRight:8 }}>
+                        <div className="review-q-text" style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", marginRight: 8 }}>
                             Q{idx + 1}
                           </span>
                           {q.text}
                         </div>
-                        <span className={`review-status ${q.isSkipped?"skipped":q.isCorrect?"correct":"wrong"}`}>
+                        <span className={`review-status ${q.isSkipped ? "skipped" : q.isCorrect ? "correct" : "wrong"}`}>
                           {q.isSkipped ? "এড়ানো" : q.isCorrect ? "✓ সঠিক" : "✗ ভুল"}
                         </span>
                       </div>
@@ -1394,10 +1402,10 @@ function ResultPage({ result, onRestart, isRetake }) {
                           return (
                             <div key={i} className={cls}>
                               <span className={lblCls}>{labels[i]}</span>
-                              <span style={{ fontFamily:"'Hind Siliguri',sans-serif", fontSize:13, flex:1 }}>
+                              <span style={{ fontFamily: "'Hind Siliguri',sans-serif", fontSize: 13, flex: 1 }}>
                                 {opt}
-                                {isCorrectOpt && <span style={{ marginLeft:6, fontSize:11, fontWeight:700, color:"#059669" }}>← সঠিক উত্তর</span>}
-                                {isSelectedOpt && !isCorrectOpt && <span style={{ marginLeft:6, fontSize:11, fontWeight:700, color:"#dc2626" }}>← আপনার উত্তর</span>}
+                                {isCorrectOpt && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "#059669" }}>← সঠিক উত্তর</span>}
+                                {isSelectedOpt && !isCorrectOpt && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: "#dc2626" }}>← আপনার উত্তর</span>}
                               </span>
                             </div>
                           );
@@ -1408,7 +1416,7 @@ function ResultPage({ result, onRestart, isRetake }) {
                       {q.explanation && (
                         <div className="review-explanation">
                           <span className="review-explanation-icon">💡</span>
-                          <span style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
+                          <span style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
                             <strong>ব্যাখ্যা:</strong> {q.explanation}
                           </span>
                         </div>
@@ -1422,7 +1430,7 @@ function ResultPage({ result, onRestart, isRetake }) {
         )}
 
         <div className="cta-row">
-          <button className="cta-btn cta-primary" style={{ fontFamily:"'Hind Siliguri',sans-serif" }} onClick={onRestart}>← ড্যাশবোর্ড</button>
+          <button className="cta-btn cta-primary" style={{ fontFamily: "'Hind Siliguri',sans-serif" }} onClick={onRestart}>← ড্যাশবোর্ড</button>
         </div>
       </div>
     </div>
@@ -1432,34 +1440,34 @@ function ResultPage({ result, onRestart, isRetake }) {
 // Monthly Exams for students
 const STUDENT_MONTHLY_EXAMS = [
   {
-    id:"me_001", month:3, year:2026, monthName:"মার্চ ২০২৬",
-    title:"সাম্প্রতিক — মার্চ ২০২৬ পরীক্ষা",
-    duration:90, totalQ:55, participants:421,
-    subjects:[
-      { id:"s1",  name:"বাংলা গ্রামার", icon:"📝", color:"#f59e0b", bg:"#fffbeb", qCount:10 },
-      { id:"s5a", name:"বাংলাদেশ বিষয়াবলী", icon:"🇧🇩", color:"#f97316", bg:"#fff7ed", qCount:15 },
-      { id:"s5b", name:"আন্তর্জাতিক বিষয়াবলী", icon:"🌍", color:"#0ea5e9", bg:"#f0f9ff", qCount:15 },
-      { id:"s6",  name:"কম্পিউটার ও তথ্য প্রযুক্তি", icon:"💻", color:"#06b6d4", bg:"#ecfeff", qCount:10 },
-      { id:"s10", name:"বিজ্ঞান", icon:"🔬", color:"#14b8a6", bg:"#f0fdfa", qCount:5 },
+    id: "me_001", month: 3, year: 2026, monthName: "মার্চ ২০২৬",
+    title: "সাম্প্রতিক — মার্চ ২০২৬ পরীক্ষা",
+    duration: 90, totalQ: 55, participants: 421,
+    subjects: [
+      { id: "s1", name: "বাংলা গ্রামার", icon: "📝", color: "#f59e0b", bg: "#fffbeb", qCount: 10 },
+      { id: "s5a", name: "বাংলাদেশ বিষয়াবলী", icon: "🇧🇩", color: "#f97316", bg: "#fff7ed", qCount: 15 },
+      { id: "s5b", name: "আন্তর্জাতিক বিষয়াবলী", icon: "🌍", color: "#0ea5e9", bg: "#f0f9ff", qCount: 15 },
+      { id: "s6", name: "কম্পিউটার ও তথ্য প্রযুক্তি", icon: "💻", color: "#06b6d4", bg: "#ecfeff", qCount: 10 },
+      { id: "s10", name: "বিজ্ঞান", icon: "🔬", color: "#14b8a6", bg: "#f0fdfa", qCount: 5 },
     ],
-    questions:[
-      { id:"mq1", subjectId:"s5a", text:"মার্চ ২০২৬ সালে বাংলাদেশের জিডিপি প্রবৃদ্ধির হার কত ছিল?", options:["৫.৮%","৬.২%","৬.৭%","৭.১%"], correct:1, explanation:"মার্চ ২০২৬ এ বাংলাদেশ পরিসংখ্যান ব্যুরো ৬.২% জিডিপি প্রবৃদ্ধি ঘোষণা করে।" },
-      { id:"mq2", subjectId:"s5b", text:"মার্চ ২০২৬ সালে কোন দেশ জাতিসংঘের নিরাপত্তা পরিষদের সভাপতিত্ব করে?", options:["যুক্তরাষ্ট্র","ফ্রান্স","চীন","রাশিয়া"], correct:1, explanation:"মার্চ ২০২৬ মাসে ফ্রান্স জাতিসংঘ নিরাপত্তা পরিষদের আবর্তনশীল সভাপতিত্ব পায়।" },
-      { id:"mq3", subjectId:"s6",  text:"মার্চ ২০২৬ এ কোন AI কোম্পানি সবচেয়ে আলোচিত মডেল প্রকাশ করে?", options:["Google","OpenAI","Anthropic","Meta"], correct:2, explanation:"Anthropic মার্চ ২০২৬ এ Claude 4 মডেল পরিবার প্রকাশ করে যা ব্যাপক আলোচনার সৃষ্টি করে।" },
+    questions: [
+      { id: "mq1", subjectId: "s5a", text: "মার্চ ২০২৬ সালে বাংলাদেশের জিডিপি প্রবৃদ্ধির হার কত ছিল?", options: ["৫.৮%", "৬.২%", "৬.৭%", "৭.১%"], correct: 1, explanation: "মার্চ ২০২৬ এ বাংলাদেশ পরিসংখ্যান ব্যুরো ৬.২% জিডিপি প্রবৃদ্ধি ঘোষণা করে।" },
+      { id: "mq2", subjectId: "s5b", text: "মার্চ ২০২৬ সালে কোন দেশ জাতিসংঘের নিরাপত্তা পরিষদের সভাপতিত্ব করে?", options: ["যুক্তরাষ্ট্র", "ফ্রান্স", "চীন", "রাশিয়া"], correct: 1, explanation: "মার্চ ২০২৬ মাসে ফ্রান্স জাতিসংঘ নিরাপত্তা পরিষদের আবর্তনশীল সভাপতিত্ব পায়।" },
+      { id: "mq3", subjectId: "s6", text: "মার্চ ২০২৬ এ কোন AI কোম্পানি সবচেয়ে আলোচিত মডেল প্রকাশ করে?", options: ["Google", "OpenAI", "Anthropic", "Meta"], correct: 2, explanation: "Anthropic মার্চ ২০২৬ এ Claude 4 মডেল পরিবার প্রকাশ করে যা ব্যাপক আলোচনার সৃষ্টি করে।" },
     ],
   },
   {
-    id:"me_002", month:2, year:2026, monthName:"ফেব্রুয়ারি ২০২৬",
-    title:"সাম্প্রতিক — ফেব্রুয়ারি ২০২৬ পরীক্ষা",
-    duration:90, totalQ:50, participants:389,
-    subjects:[
-      { id:"s5a", name:"বাংলাদেশ বিষয়াবলী", icon:"🇧🇩", color:"#f97316", bg:"#fff7ed", qCount:20 },
-      { id:"s5b", name:"আন্তর্জাতিক বিষয়াবলী", icon:"🌍", color:"#0ea5e9", bg:"#f0f9ff", qCount:20 },
-      { id:"s6",  name:"কম্পিউটার ও তথ্য প্রযুক্তি", icon:"💻", color:"#06b6d4", bg:"#ecfeff", qCount:10 },
+    id: "me_002", month: 2, year: 2026, monthName: "ফেব্রুয়ারি ২০২৬",
+    title: "সাম্প্রতিক — ফেব্রুয়ারি ২০২৬ পরীক্ষা",
+    duration: 90, totalQ: 50, participants: 389,
+    subjects: [
+      { id: "s5a", name: "বাংলাদেশ বিষয়াবলী", icon: "🇧🇩", color: "#f97316", bg: "#fff7ed", qCount: 20 },
+      { id: "s5b", name: "আন্তর্জাতিক বিষয়াবলী", icon: "🌍", color: "#0ea5e9", bg: "#f0f9ff", qCount: 20 },
+      { id: "s6", name: "কম্পিউটার ও তথ্য প্রযুক্তি", icon: "💻", color: "#06b6d4", bg: "#ecfeff", qCount: 10 },
     ],
-    questions:[
-      { id:"fq1", subjectId:"s5a", text:"ফেব্রুয়ারি ২০২৬ এ বাংলাদেশের কোন পণ্যের রপ্তানি সর্বোচ্চ ছিল?", options:["পাট","তৈরি পোশাক","চামড়া","হিমায়িত মাছ"], correct:1, explanation:"তৈরি পোশাক বাংলাদেশের সর্বোচ্চ রপ্তানি পণ্য, ফেব্রুয়ারি ২০২৬ এও এই ধারা অব্যাহত ছিল।" },
-      { id:"fq2", subjectId:"s5b", text:"ফেব্রুয়ারি ২০২৬ এ কোন দেশে সাধারণ নির্বাচন অনুষ্ঠিত হয়?", options:["জার্মানি","ইতালি","স্পেন","পোল্যান্ড"], correct:0, explanation:"ফেব্রুয়ারি ২০২৬ এ জার্মানিতে ফেডারেল সংসদ নির্বাচন অনুষ্ঠিত হয়।" },
+    questions: [
+      { id: "fq1", subjectId: "s5a", text: "ফেব্রুয়ারি ২০২৬ এ বাংলাদেশের কোন পণ্যের রপ্তানি সর্বোচ্চ ছিল?", options: ["পাট", "তৈরি পোশাক", "চামড়া", "হিমায়িত মাছ"], correct: 1, explanation: "তৈরি পোশাক বাংলাদেশের সর্বোচ্চ রপ্তানি পণ্য, ফেব্রুয়ারি ২০২৬ এও এই ধারা অব্যাহত ছিল।" },
+      { id: "fq2", subjectId: "s5b", text: "ফেব্রুয়ারি ২০২৬ এ কোন দেশে সাধারণ নির্বাচন অনুষ্ঠিত হয়?", options: ["জার্মানি", "ইতালি", "স্পেন", "পোল্যান্ড"], correct: 0, explanation: "ফেব্রুয়ারি ২০২৬ এ জার্মানিতে ফেডারেল সংসদ নির্বাচন অনুষ্ঠিত হয়।" },
     ],
   },
 ];
@@ -1467,39 +1475,39 @@ const STUDENT_MONTHLY_EXAMS = [
 // Reading materials visible to students (published ones)
 const STUDENT_MATERIALS = [
   {
-    id:"rm1", title:"বাংলা গ্রামার সমগ্র", desc:"সন্ধি, সমাস, কারক, বিভক্তি, বাগধারা — সম্পূর্ণ গাইড",
-    subjectId:"s1", subjectName:"বাংলা গ্রামার", subjectIcon:"📝", subjectColor:"#f59e0b", subjectBg:"#fffbeb",
-    pages:48, fileSize:"2.4 MB", cover:{ bg:"#fef9c3", icon:"📝" }, downloads:127,
-    uploadedAt:"২২ এপ্রিল ২০২৬", isNew:false,
+    id: "rm1", title: "বাংলা গ্রামার সমগ্র", desc: "সন্ধি, সমাস, কারক, বিভক্তি, বাগধারা — সম্পূর্ণ গাইড",
+    subjectId: "s1", subjectName: "বাংলা গ্রামার", subjectIcon: "📝", subjectColor: "#f59e0b", subjectBg: "#fffbeb",
+    pages: 48, fileSize: "2.4 MB", cover: { bg: "#fef9c3", icon: "📝" }, downloads: 127,
+    uploadedAt: "২২ এপ্রিল ২০২৬", isNew: false,
   },
   {
-    id:"rm2", title:"English Grammar Complete Guide", desc:"Tense, Voice, Narration, Articles, Prepositions with examples",
-    subjectId:"s2", subjectName:"ইংরেজি গ্রামার", subjectIcon:"🔤", subjectColor:"#3b82f6", subjectBg:"#eff6ff",
-    pages:64, fileSize:"3.1 MB", cover:{ bg:"#dbeafe", icon:"🔤" }, downloads:213,
-    uploadedAt:"২০ এপ্রিল ২০২৬", isNew:false,
+    id: "rm2", title: "English Grammar Complete Guide", desc: "Tense, Voice, Narration, Articles, Prepositions with examples",
+    subjectId: "s2", subjectName: "ইংরেজি গ্রামার", subjectIcon: "🔤", subjectColor: "#3b82f6", subjectBg: "#eff6ff",
+    pages: 64, fileSize: "3.1 MB", cover: { bg: "#dbeafe", icon: "🔤" }, downloads: 213,
+    uploadedAt: "২০ এপ্রিল ২০২৬", isNew: false,
   },
   {
-    id:"rm4", title:"বাংলাদেশ বিষয়াবলী হ্যান্ডনোট", desc:"সংবিধান, ইতিহাস, ভূগোল ও অর্থনীতি — BCS প্রিলি স্পেশাল",
-    subjectId:"s5a", subjectName:"বাংলাদেশ বিষয়াবলী", subjectIcon:"🇧🇩", subjectColor:"#f97316", subjectBg:"#fff7ed",
-    pages:72, fileSize:"4.2 MB", cover:{ bg:"#ffedd5", icon:"🇧🇩" }, downloads:342,
-    uploadedAt:"২৪ এপ্রিল ২০২৬", isNew:true,
+    id: "rm4", title: "বাংলাদেশ বিষয়াবলী হ্যান্ডনোট", desc: "সংবিধান, ইতিহাস, ভূগোল ও অর্থনীতি — BCS প্রিলি স্পেশাল",
+    subjectId: "s5a", subjectName: "বাংলাদেশ বিষয়াবলী", subjectIcon: "🇧🇩", subjectColor: "#f97316", subjectBg: "#fff7ed",
+    pages: 72, fileSize: "4.2 MB", cover: { bg: "#ffedd5", icon: "🇧🇩" }, downloads: 342,
+    uploadedAt: "২৪ এপ্রিল ২০২৬", isNew: true,
   },
   {
-    id:"rm5", title:"Vocabulary & Idioms Master List", desc:"BCS ও ব্যাংক জবের জন্য ১৫০০+ Synonyms, Antonyms ও Idioms",
-    subjectId:"s3", subjectName:"ভকেবলারি", subjectIcon:"📚", subjectColor:"#8b5cf6", subjectBg:"#faf5ff",
-    pages:56, fileSize:"2.8 MB", cover:{ bg:"#ede9fe", icon:"📚" }, downloads:189,
-    uploadedAt:"২৩ এপ্রিল ২০২৬", isNew:true,
+    id: "rm5", title: "Vocabulary & Idioms Master List", desc: "BCS ও ব্যাংক জবের জন্য ১৫০০+ Synonyms, Antonyms ও Idioms",
+    subjectId: "s3", subjectName: "ভকেবলারি", subjectIcon: "📚", subjectColor: "#8b5cf6", subjectBg: "#faf5ff",
+    pages: 56, fileSize: "2.8 MB", cover: { bg: "#ede9fe", icon: "📚" }, downloads: 189,
+    uploadedAt: "২৩ এপ্রিল ২০২৬", isNew: true,
   },
 ];
 
 const STUDENT_SUBJ_FILTERS = [
-  { id:"all", name:"সব", icon:"📚" },
-  { id:"s1", name:"বাংলা গ্রামার", icon:"📝" },
-  { id:"s2", name:"ইংরেজি গ্রামার", icon:"🔤" },
-  { id:"s3", name:"ভকেবলারি", icon:"📚" },
-  { id:"s4", name:"গণিত", icon:"🔢" },
-  { id:"s5a", name:"বাংলাদেশ বিষয়াবলী", icon:"🇧🇩" },
-  { id:"s5b", name:"আন্তর্জাতিক", icon:"🌍" },
+  { id: "all", name: "সব", icon: "📚" },
+  { id: "s1", name: "বাংলা গ্রামার", icon: "📝" },
+  { id: "s2", name: "ইংরেজি গ্রামার", icon: "🔤" },
+  { id: "s3", name: "ভকেবলারি", icon: "📚" },
+  { id: "s4", name: "গণিত", icon: "🔢" },
+  { id: "s5a", name: "বাংলাদেশ বিষয়াবলী", icon: "🇧🇩" },
+  { id: "s5b", name: "আন্তর্জাতিক", icon: "🌍" },
 ];
 
 
@@ -1508,7 +1516,7 @@ const STUDENT_SUBJ_FILTERS = [
 // STUDENT MONTHLY EXAM PAGE
 // ============================================================
 function MonthlyExamPage({ onStartExam }) {
-  const BN_MONTHS_SHORT = ["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+  const BN_MONTHS_SHORT = ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 
   const [filterMonth, setFilterMonth] = useState("all");
   const availableMonths = [...new Set(STUDENT_MONTHLY_EXAMS.map(e => `${e.month}_${e.year}`))];
@@ -1518,7 +1526,7 @@ function MonthlyExamPage({ onStartExam }) {
     : STUDENT_MONTHLY_EXAMS.filter(e => `${e.month}_${e.year}` === filterMonth);
 
   const checkDone = (id) => {
-    try { return !!localStorage.getItem(`monthly_done_${id}`); } catch(e) { return false; }
+    try { return !!localStorage.getItem(`monthly_done_${id}`); } catch (e) { return false; }
   };
 
   const handleStart = (exam) => {
@@ -1536,7 +1544,7 @@ function MonthlyExamPage({ onStartExam }) {
       {/* Hero */}
       <div className="ms-hero">
         <div className="ms-hero-eyebrow">Monthly Current Affairs</div>
-        <div className="ms-hero-title" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
+        <div className="ms-hero-title" style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
           সাম্প্রতিক পরীক্ষা
         </div>
         <div className="ms-hero-sub bn">
@@ -1547,13 +1555,13 @@ function MonthlyExamPage({ onStartExam }) {
       {/* Month filter */}
       <div className="ms-month-tabs">
         <button
-          className={`ms-month-btn ${filterMonth==="all"?"ms-active":""}`}
+          className={`ms-month-btn ${filterMonth === "all" ? "ms-active" : ""}`}
           onClick={() => setFilterMonth("all")}>
           📋 সব মাস
         </button>
         {STUDENT_MONTHLY_EXAMS.map(e => (
           <button key={`${e.month}_${e.year}`}
-            className={`ms-month-btn ${filterMonth===`${e.month}_${e.year}`?"ms-active":""}`}
+            className={`ms-month-btn ${filterMonth === `${e.month}_${e.year}` ? "ms-active" : ""}`}
             onClick={() => setFilterMonth(`${e.month}_${e.year}`)}>
             🗓️ {e.monthName}
           </button>
@@ -1564,8 +1572,8 @@ function MonthlyExamPage({ onStartExam }) {
       {filtered.length === 0 ? (
         <div className="ms-empty">
           <div className="ms-empty-icon">🗓️</div>
-          <div style={{ fontWeight:600, fontSize:15, marginBottom:4 }} className="bn">এই মাসের পরীক্ষা এখনো প্রকাশিত হয়নি</div>
-          <div style={{ fontSize:13 }} className="bn">পরের মাসের শুরুতে এখানে দেখা যাবে</div>
+          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }} className="bn">এই মাসের পরীক্ষা এখনো প্রকাশিত হয়নি</div>
+          <div style={{ fontSize: 13 }} className="bn">পরের মাসের শুরুতে এখানে দেখা যাবে</div>
         </div>
       ) : filtered.map(exam => {
         const done = checkDone(exam.id);
@@ -1588,10 +1596,10 @@ function MonthlyExamPage({ onStartExam }) {
               <div className="ms-exam-subjects">
                 {exam.subjects.map(s => (
                   <div key={s.id} className="ms-exam-subj-tag"
-                    style={{ background:s.bg, borderColor:s.color+"30", color:s.color }}>
+                    style={{ background: s.bg, borderColor: s.color + "30", color: s.color }}>
                     {s.icon}
                     <span className="bn">{s.name}</span>
-                    <span style={{ background:s.color, color:"#fff", borderRadius:100, padding:"0 6px", fontSize:10 }}>{s.qCount}টি</span>
+                    <span style={{ background: s.color, color: "#fff", borderRadius: 100, padding: "0 6px", fontSize: 10 }}>{s.qCount}টি</span>
                   </div>
                 ))}
               </div>
@@ -1625,7 +1633,7 @@ function StudentReadingMaterial() {
   const [search, setSearch] = useState("");
 
   const filtered = STUDENT_MATERIALS.filter(m => {
-    const sf = filter==="all" || m.subjectId===filter;
+    const sf = filter === "all" || m.subjectId === filter;
     const sq = !search || m.title.includes(search) || m.desc.includes(search) || m.subjectName.includes(search);
     return sf && sq;
   });
@@ -1641,7 +1649,7 @@ function StudentReadingMaterial() {
       {/* Hero */}
       <div className="srm-hero">
         <div className="srm-hero-eyebrow">Study Resources</div>
-        <div className="srm-hero-title" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>
+        <div className="srm-hero-title" style={{ fontFamily: "'Hind Siliguri',sans-serif" }}>
           Reading Material
         </div>
         <div className="srm-hero-sub bn">
@@ -1651,12 +1659,12 @@ function StudentReadingMaterial() {
 
       {/* Search */}
       <div className="srm-search-box">
-        <span style={{ fontSize:16, opacity:0.4 }}>🔍</span>
+        <span style={{ fontSize: 16, opacity: 0.4 }}>🔍</span>
         <input className="srm-search-input bn"
           placeholder="শিরোনাম বা বিষয় দিয়ে খুঁজুন..."
           value={search} onChange={e => setSearch(e.target.value)} />
         {search && (
-          <span style={{ fontSize:12, color:"#9ca3af" }} className="bn">{filtered.length}টি ফলাফল</span>
+          <span style={{ fontSize: 12, color: "#9ca3af" }} className="bn">{filtered.length}টি ফলাফল</span>
         )}
       </div>
 
@@ -1664,8 +1672,8 @@ function StudentReadingMaterial() {
       <div className="srm-filter-row">
         {STUDENT_SUBJ_FILTERS.map(f => (
           <button key={f.id}
-            className={`srm-chip ${filter===f.id?"active":""}`}
-            style={filter===f.id ? { borderColor:"#6366f1", color:"#6366f1", background:"#eff6ff" } : {}}
+            className={`srm-chip ${filter === f.id ? "active" : ""}`}
+            style={filter === f.id ? { borderColor: "#6366f1", color: "#6366f1", background: "#eff6ff" } : {}}
             onClick={() => setFilter(f.id)}>
             {f.icon} <span className="bn">{f.name}</span>
           </button>
@@ -1676,21 +1684,21 @@ function StudentReadingMaterial() {
       {filtered.length === 0 ? (
         <div className="srm-empty">
           <div className="srm-empty-icon">📭</div>
-          <div style={{ fontWeight:600, fontSize:15, marginBottom:4 }} className="bn">কোনো Material পাওয়া যায়নি</div>
-          <div style={{ fontSize:13 }} className="bn">অন্য বিষয় বা শব্দ দিয়ে খুঁজুন</div>
+          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }} className="bn">কোনো Material পাওয়া যায়নি</div>
+          <div style={{ fontSize: 13 }} className="bn">অন্য বিষয় বা শব্দ দিয়ে খুঁজুন</div>
         </div>
       ) : (
         <div className="srm-grid">
           {filtered.map(m => (
             <div key={m.id} className="srm-card">
               {/* Cover */}
-              <div className="srm-card-cover" style={{ background:m.cover.bg }}>
-                <span style={{ fontSize:50 }}>{m.cover.icon}</span>
+              <div className="srm-card-cover" style={{ background: m.cover.bg }}>
+                <span style={{ fontSize: 50 }}>{m.cover.icon}</span>
                 {m.isNew && <div className="srm-card-new-badge">NEW</div>}
               </div>
               <div className="srm-card-body">
                 <div className="srm-card-subj"
-                  style={{ background:m.subjectBg, color:m.subjectColor }}>
+                  style={{ background: m.subjectBg, color: m.subjectColor }}>
                   {m.subjectIcon} <span className="bn">{m.subjectName}</span>
                 </div>
                 <div className="srm-card-title bn">{m.title}</div>
@@ -1711,6 +1719,88 @@ function StudentReadingMaterial() {
   );
 }
 
+export default function StudentApp() {
+  const [page, setPage] = useState("home"); // home | exam | result | archaic
+  const [result, setResult] = useState(null);
+  const [retakeExam, setRetakeExam] = useState(null); // archaic exam being retaken
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+
+  const handleExamFinish = (r) => {
+    // Mark today's exam as done (only for today's exam, not archaic retakes)
+    if (!retakeExam) {
+      try { localStorage.setItem(`exam_done_${todayKey}`, "1"); } catch(e) {}
+    }
+    setResult(r);
+    setPage("result");
+  };
+
+  const handleRetake = (archExam) => {
+    setRetakeExam(archExam);
+    setPage("exam");
+  };
+
+  const doneTodayFlag = (() => {
+    try { return !!localStorage.getItem(`exam_done_${todayKey}`); } catch(e) { return false; }
+  })();
+
+  return (
+    <>
+      <style>{S}</style>
+      <SmoothScroll>
+        <div style={{ background: '#07070f', minHeight: '100vh' }}>
+          {page !== "exam" && (
+            <Navbar activePage={page} onNavigate={setPage} />
+          )}
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={page}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              {page === "home" && (
+                <HomePage
+                  doneTodayFlag={doneTodayFlag}
+                  onStart={() => { setRetakeExam(null); setPage("exam"); }}
+                />
+              )}
+              {page === "exam" && (
+                <ExamPage
+                  examData={retakeExam ? { ...MOCK_EXAM, title: retakeExam.title, questions: retakeExam.questions } : MOCK_EXAM}
+                  onFinish={handleExamFinish}
+                />
+              )}
+              {page === "result" && (
+                <ResultPage
+                  result={result}
+                  isRetake={!!retakeExam}
+                  onRestart={() => { setPage("home"); setRetakeExam(null); }}
+                />
+              )}
+              {page === "reading" && <StudentReadingMaterial />}
+              {page === "monthly" && <MonthlyExamPage onStartExam={exam => { setRetakeExam(exam); setPage("exam"); }} />}
+              {page === "archaic" && (
+                <ArchaicPage
+                  onRetake={handleRetake}
+                  onGoHome={() => setPage("home")}
+                />
+              )}
+              {page === "leaderboard" && (
+                <div style={{ paddingTop: 80 }}>
+                  <LeaderboardTab />
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </SmoothScroll>
+    </>
+  );
+}
+
 // ============================================================
 // ARCHAIC PAGE
 // ============================================================
@@ -1718,13 +1808,13 @@ function ArchaicPage({ onRetake }) {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(null);
   const [retakeConfirm, setRetakeConfirm] = useState(null);
-  const labels = ["ক","খ","গ","ঘ"];
+  const labels = ["ক", "খ", "গ", "ঘ"];
 
   const allSubjects = [
     ...SUBJECTS_FIXED, TODAY_ROTATING,
-    { id:"s5a", name:"বাংলাদেশ বিষয়াবলী", icon:"🇧🇩", color:"#f97316" },
-    { id:"s5b", name:"আন্তর্জাতিক বিষয়াবলী", icon:"🌍", color:"#0ea5e9" },
-    { id:"s8", name:"ভূগোল", icon:"🗺️", color:"#84cc16" },
+    { id: "s5a", name: "বাংলাদেশ বিষয়াবলী", icon: "🇧🇩", color: "#f97316" },
+    { id: "s5b", name: "আন্তর্জাতিক বিষয়াবলী", icon: "🌍", color: "#0ea5e9" },
+    { id: "s8", name: "ভূগোল", icon: "🗺️", color: "#84cc16" },
   ];
 
   const filtered = ARCHAIC_EXAMS.filter(e =>
@@ -1749,13 +1839,13 @@ function ArchaicPage({ onRetake }) {
         {/* Topbar */}
         <div className="arch-topbar">
           <div className="arch-topbar-logo">Archaic</div>
-          <div style={{ display:"flex", gap:8 }}>
+          <div style={{ display: "flex", gap: 8 }}>
             <button className="arch-back-btn" onClick={() => setDetail(null)}>
               ← আর্কাইভে ফিরুন
             </button>
             <button
               className="arch-btn arch-btn-practice bn"
-              style={{ padding:"8px 18px", fontSize:13 }}
+              style={{ padding: "8px 18px", fontSize: 13 }}
               onClick={() => setRetakeConfirm(detail)}>
               🔄 এই পরীক্ষাটি দিন
             </button>
@@ -1771,7 +1861,7 @@ function ArchaicPage({ onRetake }) {
               <span className="arch-detail-chip">
                 {detail.rotating.icon}
                 <span className="bn">{detail.rotating.name}</span>
-                <span style={{fontSize:10,color:"rgba(255,255,255,0.3)"}}>রোটেটিং</span>
+                <span style={{ fontSize: 10, color: "rgba(255,255,255,0.3)" }}>রোটেটিং</span>
               </span>
               <span className="arch-detail-chip">❓ <span className="bn">{detail.questions.length}টি প্রশ্ন</span></span>
               <span className="arch-detail-chip">👥 <span className="bn">{detail.participants} জন অংশ নিয়েছেন</span></span>
@@ -1785,7 +1875,7 @@ function ArchaicPage({ onRetake }) {
           {subjectGroups.map(({ subj, qs }) => (
             <div key={subj.id} className="arch-subj-block">
               <div className="arch-subj-header">
-                <div className="arch-subj-icon-box" style={{ background: subj.color+"18" }}>
+                <div className="arch-subj-icon-box" style={{ background: subj.color + "18" }}>
                   {subj.icon}
                 </div>
                 <div className="arch-subj-name" style={{ color: subj.color }} className="bn">
@@ -1802,11 +1892,11 @@ function ArchaicPage({ onRetake }) {
                     {q.options.map((opt, i) => {
                       const isCor = i === q.correct;
                       return (
-                        <div key={i} className={`arch-q-opt ${isCor?"ao-correct":"ao-neutral"}`}>
-                          <span className={`arch-q-lbl ${isCor?"aql-correct":"aql-neutral"}`}>
+                        <div key={i} className={`arch-q-opt ${isCor ? "ao-correct" : "ao-neutral"}`}>
+                          <span className={`arch-q-lbl ${isCor ? "aql-correct" : "aql-neutral"}`}>
                             {labels[i]}
                           </span>
-                          <span className={`arch-q-opt-text ${isCor?"aot-correct":"aot-neutral"} bn`}>
+                          <span className={`arch-q-opt-text ${isCor ? "aot-correct" : "aot-neutral"} bn`}>
                             {opt}
                           </span>
                           {isCor && <span className="arch-correct-tag">✓ সঠিক উত্তর</span>}
@@ -1818,7 +1908,7 @@ function ArchaicPage({ onRetake }) {
                     <div className="arch-expl">
                       <span className="arch-expl-icon">💡</span>
                       <span className="arch-expl-text bn">
-                        <strong style={{color:"rgba(251,191,36,0.9)"}}>ব্যাখ্যা:</strong> {q.explanation}
+                        <strong style={{ color: "rgba(251,191,36,0.9)" }}>ব্যাখ্যা:</strong> {q.explanation}
                       </span>
                     </div>
                   )}
@@ -1829,7 +1919,7 @@ function ArchaicPage({ onRetake }) {
 
           <button
             className="arch-btn arch-btn-practice bn"
-            style={{ width:"100%", padding:16, fontSize:15, borderRadius:14, marginTop:8 }}
+            style={{ width: "100%", padding: 16, fontSize: 15, borderRadius: 14, marginTop: 8 }}
             onClick={() => setRetakeConfirm(detail)}>
             🔄 এই পরীক্ষাটি অনুশীলন করুন
           </button>
@@ -1846,7 +1936,7 @@ function ArchaicPage({ onRetake }) {
       {/* Topbar */}
       <div className="arch-topbar">
         <div className="arch-topbar-logo">Archaic</div>
-        <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }} className="bn">
+        <div style={{ fontSize: 12, color: "rgba(255,255,255,0.25)" }} className="bn">
           পূর্বের পরীক্ষার আর্কাইভ
         </div>
       </div>
@@ -1906,7 +1996,7 @@ function ArchaicPage({ onRetake }) {
             <div className="arch-list-label">{filtered.length}টি পরীক্ষা</div>
             {filtered.map((exam, idx) => {
               const scoreColor = exam.avgScore >= 75 ? "#34d399" : exam.avgScore >= 50 ? "#a78bfa" : "#f87171";
-              const weekdays = ["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"];
+              const weekdays = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
               const d = new Date(exam.isoDate);
               const wd = weekdays[d.getDay()] || "";
 
@@ -1929,23 +2019,23 @@ function ArchaicPage({ onRetake }) {
                     <div className="arch-item-title bn">{exam.title}</div>
                     <div className="arch-item-tags">
                       <span className="arch-item-tag" style={{
-                        background: exam.rotating.color+"12",
-                        borderColor: exam.rotating.color+"25",
+                        background: exam.rotating.color + "12",
+                        borderColor: exam.rotating.color + "25",
                         color: exam.rotating.color,
                       }}>
                         {exam.rotating.icon} <span className="bn">{exam.rotating.name}</span>
                       </span>
                       <span className="arch-item-tag" style={{
-                        background:"rgba(255,255,255,0.03)",
-                        borderColor:"rgba(255,255,255,0.08)",
-                        color:"rgba(255,255,255,0.35)",
+                        background: "rgba(255,255,255,0.03)",
+                        borderColor: "rgba(255,255,255,0.08)",
+                        color: "rgba(255,255,255,0.35)",
                       }}>
                         ❓ <span className="bn">{exam.questions.length}টি প্রশ্ন</span>
                       </span>
                       <span className="arch-item-tag" style={{
-                        background:"rgba(255,255,255,0.03)",
-                        borderColor:"rgba(255,255,255,0.08)",
-                        color:"rgba(255,255,255,0.35)",
+                        background: "rgba(255,255,255,0.03)",
+                        borderColor: "rgba(255,255,255,0.08)",
+                        color: "rgba(255,255,255,0.35)",
                       }}>
                         👥 <span className="bn">{exam.participants}</span>
                       </span>
@@ -1988,7 +2078,7 @@ function ArchaicConfirm({ exam, onCancel, onGo }) {
         <div className="arch-confirm-icon-wrap">🔄</div>
         <div className="arch-confirm-title bn">অনুশীলন পরীক্ষা</div>
         <div className="arch-confirm-sub bn">
-          এই পরীক্ষার প্রশ্নগুলো দিয়ে অনুশীলন করতে চান?<br/>
+          এই পরীক্ষার প্রশ্নগুলো দিয়ে অনুশীলন করতে চান?<br />
           ফলাফলে "অনুশীলন" চিহ্নিত থাকবে।
         </div>
         <div className="arch-confirm-exam-name bn">{exam.title}</div>
@@ -1998,95 +2088,5 @@ function ArchaicConfirm({ exam, onCancel, onGo }) {
         </div>
       </div>
     </div>
-  );
-}
-// ============================================================
-// MAIN
-// ============================================================
-export default function StudentApp() {
-  const [page, setPage] = useState("home"); // home | exam | result | archaic
-  const [result, setResult] = useState(null);
-  const [retakeExam, setRetakeExam] = useState(null); // archaic exam being retaken
-
-  const todayKey = new Date().toISOString().slice(0, 10);
-
-  const handleExamFinish = (r) => {
-    // Mark today's exam as done (only for today's exam, not archaic retakes)
-    if (!retakeExam) {
-      try { localStorage.setItem(`exam_done_${todayKey}`, "1"); } catch(e) {}
-    }
-    setResult(r);
-    setPage("result");
-  };
-
-  const handleRetake = (archExam) => {
-    setRetakeExam(archExam);
-    setPage("exam");
-  };
-
-  const doneTodayFlag = (() => {
-    try { return !!localStorage.getItem(`exam_done_${todayKey}`); } catch(e) { return false; }
-  })();
-
-  return (
-    <>
-      <style>{S}</style>
-      <div className="app">
-        {page !== "exam" && (
-          <div className="nav">
-            <div className="nav-logo">Exam<span>AI</span></div>
-            <div className="nav-links">
-              <button className={`nav-link ${page==="home"?"active":""}`}
-                style={{ fontFamily:"'Hind Siliguri',sans-serif" }}
-                onClick={() => setPage("home")}>হোম</button>
-              <button className={`nav-link ${page==="archaic"?"active":""}`}
-                style={{ fontFamily:"'Hind Siliguri',sans-serif" }}
-                onClick={() => setPage("archaic")}>📚 Archaic</button>
-              <button className={`nav-link ${page==="reading"?"active":""}`}
-                style={{ fontFamily:"'Hind Siliguri',sans-serif" }}
-                onClick={() => setPage("reading")}>📖 Reading</button>
-              <button className={`nav-link ${page==="monthly"?"active":""}`}
-                style={{ fontFamily:"'Hind Siliguri',sans-serif" }}
-                onClick={() => setPage("monthly")}>🗓️ সাম্প্রতিক</button>
-              <button className={`nav-link ${page==="leaderboard"?"active":""}`}
-                style={{ fontFamily:"'Hind Siliguri',sans-serif" }}
-                onClick={() => { setPage("home"); /* trigger lb tab */ }}>🏆 লিডারবোর্ড</button>
-            </div>
-            <div className="nav-right">
-              <div className="sub-badge" style={{ fontFamily:"'Hind Siliguri',sans-serif" }}>✅ সক্রিয়</div>
-              <div className="user-avatar">র</div>
-            </div>
-          </div>
-        )}
-
-        {page === "home" && (
-          <HomePage
-            doneTodayFlag={doneTodayFlag}
-            onStart={() => { setRetakeExam(null); setPage("exam"); }}
-          />
-        )}
-        {page === "exam" && (
-          <ExamPage
-            examData={retakeExam ? { ...MOCK_EXAM, title: retakeExam.title, questions: retakeExam.questions } : MOCK_EXAM}
-            onFinish={handleExamFinish}
-          />
-        )}
-        {page === "result" && (
-          <ResultPage
-            result={result}
-            isRetake={!!retakeExam}
-            onRestart={() => { setPage("home"); setRetakeExam(null); }}
-          />
-        )}
-        {page === "reading" && <StudentReadingMaterial />}
-        {page === "monthly" && <MonthlyExamPage onStartExam={exam => { setRetakeExam(exam); setPage("exam"); }} />}
-        {page === "archaic" && (
-          <ArchaicPage
-            onRetake={handleRetake}
-            onGoHome={() => setPage("home")}
-          />
-        )}
-      </div>
-    </>
   );
 }
